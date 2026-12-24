@@ -88,7 +88,7 @@ enum FamousMojiCatalog {
         return nil
     }
 
-    /// Finds the track an audio file belongs to by name, e.g. `03 - Finale.wav`.
+    /// Finds the track an audio file belongs to by name, e.g. `03 - Last Page.wav`.
     /// Returns nil rather than guessing; the user can assign the track by hand.
     static func match(fileName: String, in release: MojiRelease) -> MojiTrack? {
         let base = (fileName as NSString).deletingPathExtension
@@ -97,7 +97,7 @@ enum FamousMojiCatalog {
             return key.isEmpty ? nil : release.tracks.first { normalize($0.title) == key }
         }
 
-        // The full name goes first: titles such as "6 7 Hardtekk" start with digits.
+        // The full name goes first: titles such as "4 5 Example" start with digits.
         if let exact = track(named: base) { return exact }
 
         var name = base

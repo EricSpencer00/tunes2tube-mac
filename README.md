@@ -41,7 +41,7 @@ the same catalog, so it can prepare what's missing:
    that aren't on YouTube say so.
 2. The app downloads the cover and fills in album, artist and year.
 3. Drop in your masters. Files are matched to tracks by name
-   (`03 - Finale.wav` → track 3, "Finale"). Use the menu on each row to fix or
+   (`03 - Last Page.wav` → track 3, "Last Page"). Use the menu on each row to fix or
    set a match. An unmatched file keeps the title and number tags it came with.
 4. Tick **YouTube video** and run, then upload the MP4s yourself.
 
