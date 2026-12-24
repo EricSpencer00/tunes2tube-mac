@@ -293,7 +293,7 @@ private struct TrackPicker: View {
     var body: some View {
         Picker("Track", selection: $track) {
             Text("No track").tag(MojiTrack?.none)
-            ForEach(Array(release.tracks.enumerated()), id: \.offset) { _, track in
+            ForEach(release.tracks) { track in
                 Text("\(track.number). \(track.title)\(track.isOnYouTube ? "" : " (not on YouTube)")")
                     .tag(MojiTrack?.some(track))
             }

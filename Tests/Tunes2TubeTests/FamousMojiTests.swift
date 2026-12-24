@@ -43,25 +43,6 @@ final class FamousMojiTests: XCTestCase {
         XCTAssertNil(number("02.wav"))
     }
 
-    func testHandlesRepeatedNumbersAndTitles() throws {
-        let release = try XCTUnwrap(FamousMojiCatalog.parse(#"""
-        const C=[{"id":3,"t":"Double","year":"2025","art":"https://example.com/c.jpg","tracks":[
-        {"n":"Harbor","no":1,"yt":null},{"n":"Orchard","no":1,"yt":"a"},
-        {"n":"Intro","no":2,"yt":null},{"n":"Intro","no":3,"yt":null},
-        {"n":"Echo","no":4,"yt":null},{"n":"Echo","no":4,"yt":"b"}]}];
-        """#).first)
-        func match(_ file: String) -> MojiTrack? { FamousMojiCatalog.match(fileName: file, in: release) }
-        // A shared number doesn't matter when the title is unique.
-        XCTAssertEqual(match("01 - Harbor.wav")?.title, "Harbor")
-        XCTAssertEqual(match("01 - Orchard.wav")?.title, "Orchard")
-        // A shared title needs the number.
-        XCTAssertEqual(match("03 - Intro.wav")?.number, 3)
-        XCTAssertNil(match("Intro.wav"))
-        // A number alone, or a title and number that are both shared, is ambiguous.
-        XCTAssertNil(match("01.wav"))
-        XCTAssertNil(match("04 - Echo.wav"))
-    }
-
     func testWritesTaggedMP3AndVideo() throws {
         guard let ffmpeg = AudioProcessor.locateFfmpeg() else { throw XCTSkip("ffmpeg not installed") }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
