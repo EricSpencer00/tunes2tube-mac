@@ -8,6 +8,7 @@ struct ContentView: View {
     var body: some View {
         HSplitView {
             VStack(alignment: .leading, spacing: 16) {
+                FamousMojiPicker()
                 CoverDropView()
                 MetadataForm()
                 Spacer(minLength: 0)
@@ -22,6 +23,46 @@ struct ContentView: View {
             .padding(20)
             .frame(minWidth: 360)
         }
+    }
+}
+
+// MARK: - Famous Moji
+
+private struct FamousMojiPicker: View {
+    @EnvironmentObject private var session: ProcessingSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                if session.releases.isEmpty {
+                    Button("Load famousmoji.com releases", action: session.loadCatalog)
+                } else {
+                    Menu(session.release?.title ?? "Choose a release") {
+                        ForEach(session.releases) { release in
+                            Button(label(for: release)) { session.use(release) }
+                        }
+                    }
+                }
+                if session.isFetching { ProgressView().controlSize(.small) }
+            }
+            .disabled(session.isFetching || session.isRunning)
+
+            if let error = session.catalogError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            } else if let release = session.release, release.missingFromYouTube > 0 {
+                Text("\(release.missingFromYouTube) of \(release.tracks.count) tracks not on YouTube")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func label(for release: MojiRelease) -> String {
+        release.missingFromYouTube == 0
+            ? release.title
+            : "\(release.title) (\(release.missingFromYouTube) not on YouTube)"
     }
 }
 
@@ -118,7 +159,9 @@ private struct MetadataForm: View {
                 row("Artist", text: $session.metadata.artist)
                 row("Year", text: $session.metadata.year)
             }
-            Text("Applied to every output. Per-track titles use the filename.")
+            Text(session.release == nil
+                 ? "Applied to every output. Per-track titles use the filename."
+                 : "Applied to every output. Titles and numbers come from the matched track.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -148,6 +191,9 @@ private struct AudiosPane: View {
                 Text("Audio")
                     .font(.headline)
                 Spacer()
+                Toggle("YouTube video", isOn: $session.makeVideos)
+                    .toggleStyle(.checkbox)
+                    .help("Also write a 1080p MP4 of the cover and the audio")
                 Button("Add…") { pickAudios() }
                     .keyboardShortcut("o", modifiers: [.command])
                 Button("Run", action: session.run)
@@ -191,6 +237,9 @@ private struct AudiosPane: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 Spacer()
+                                if let release = session.release {
+                                    TrackPicker(release: release, track: $session.assignments[audio.id])
+                                }
                                 Button {
                                     session.removeAudio(audio)
                                 } label: {
@@ -237,6 +286,23 @@ private struct AudiosPane: View {
     }
 }
 
+private struct TrackPicker: View {
+    let release: MojiRelease
+    @Binding var track: MojiTrack?
+
+    var body: some View {
+        Picker("Track", selection: $track) {
+            Text("No track").tag(MojiTrack?.none)
+            ForEach(release.tracks) { track in
+                Text("\(track.number). \(track.title)\(track.isOnYouTube ? "" : " (not on YouTube)")")
+                    .tag(MojiTrack?.some(track))
+            }
+        }
+        .labelsHidden()
+        .frame(maxWidth: 180)
+    }
+}
+
 // MARK: - Status
 
 private struct StatusBar: View {
@@ -256,10 +322,11 @@ private struct StatusBar: View {
                 Text("\(current)/\(total) — \(file)")
                     .lineLimit(1)
                     .truncationMode(.middle)
-            case .finished(let dir, let count):
+            case .finished(let dir, let count, let videos):
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                Text("Wrote \(count) MP3\(count == 1 ? "" : "s") + cover")
+                Text("Wrote \(count) MP3\(count == 1 ? "" : "s")"
+                     + (videos > 0 ? ", \(videos) video\(videos == 1 ? "" : "s")" : "") + " + cover")
                 Spacer()
                 Button("Reveal in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([dir])

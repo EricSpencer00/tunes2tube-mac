@@ -37,7 +37,7 @@ struct AlbumMetadata: Equatable {
 enum ProcessingState: Equatable {
     case idle
     case running(current: Int, total: Int, file: String)
-    case finished(outputDir: URL, count: Int)
+    case finished(outputDir: URL, count: Int, videos: Int)
     case failed(String)
 }
 
