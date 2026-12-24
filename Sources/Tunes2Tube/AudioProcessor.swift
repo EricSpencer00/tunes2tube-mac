@@ -80,24 +80,54 @@ struct AudioProcessor {
         }
 
         args.append(outURL.path)
+        try run(ffmpeg, args)
+        return outURL
+    }
 
+    /// Writes a 1080p MP4 that shows `cover` for the length of `audio`, ready to upload to YouTube.
+    static func makeVideo(audio: URL,
+                          cover: URL,
+                          metadata: AlbumMetadata,
+                          outputDir: URL,
+                          ffmpeg: URL) throws -> URL {
+        let baseName = audio.deletingPathExtension().lastPathComponent
+        let outURL = outputDir.appendingPathComponent("\(baseName).mp4")
+        try run(ffmpeg, [
+            "-y",
+            "-loop", "1", "-framerate", "2", "-i", cover.path,
+            "-i", audio.path,
+            "-map", "0:v", "-map", "1:a",
+            "-vf", "scale=1920:1080:force_original_aspect_ratio=decrease,"
+                + "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p",
+            "-c:v", "libx264", "-tune", "stillimage",
+            "-c:a", "aac", "-b:a", "320k",
+            "-shortest",
+            "-movflags", "+faststart",
+            "-metadata", "title=\(metadata.title.isEmpty ? baseName : metadata.title)",
+            "-metadata", "artist=\(metadata.artist)",
+            "-metadata", "album=\(metadata.album)",
+            outURL.path
+        ])
+        return outURL
+    }
+
+    private static func run(_ ffmpeg: URL, _ args: [String]) throws {
         let task = Process()
         task.executableURL = ffmpeg
-        task.arguments = args
+        task.arguments = ["-nostdin", "-nostats"] + args
         let errPipe = Pipe()
         task.standardError = errPipe
-        task.standardOutput = Pipe()
+        task.standardOutput = FileHandle.nullDevice
 
         try task.run()
+        // Read before waiting: a full pipe would block ffmpeg forever.
+        let data = errPipe.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()
 
         if task.terminationStatus != 0 {
-            let data = errPipe.fileHandleForReading.readDataToEndOfFile()
             let message = String(data: data, encoding: .utf8) ?? "unknown error"
             throw ProcessingError.ffmpegFailed(message.suffix(800).description)
         }
-
-        return outURL
     }
 
     /// Copies the cover image into the output folder as `cover.<ext>`,

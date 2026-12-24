@@ -8,7 +8,7 @@ struct Tunes2TubeApp: App {
         WindowGroup("Tunes2Tube") {
             ContentView()
                 .environmentObject(session)
-                .frame(minWidth: 720, minHeight: 520)
+                .frame(minWidth: 720, minHeight: 580)
         }
         .windowResizability(.contentMinSize)
         .commands {
