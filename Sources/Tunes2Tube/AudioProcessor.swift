@@ -97,8 +97,10 @@ struct AudioProcessor {
             "-loop", "1", "-framerate", "2", "-i", cover.path,
             "-i", audio.path,
             "-map", "0:v", "-map", "1:a",
-            "-vf", "scale=1920:1080:force_original_aspect_ratio=decrease,"
+            // JPEG covers are full range; video players expect limited ("tv") range.
+            "-vf", "scale=1920:1080:force_original_aspect_ratio=decrease:out_range=tv,"
                 + "pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p",
+            "-color_range", "tv",
             "-c:v", "libx264", "-tune", "stillimage",
             "-c:a", "aac", "-b:a", "320k",
             "-shortest",

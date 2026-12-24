@@ -1,13 +1,13 @@
 import Foundation
 
 /// One track in the famousmoji.com catalog. Keys mirror the site's `catalog.js`.
-struct MojiTrack: Decodable, Hashable, Identifiable {
+struct MojiTrack: Decodable, Hashable {
     let title: String
+    /// Not unique: some releases repeat numbers.
     let number: Int
     /// YouTube video id. When it is nil the site can only play a 30-second preview.
     let youtubeID: String?
 
-    var id: Int { number }
     var isOnYouTube: Bool { !(youtubeID ?? "").isEmpty }
 
     private enum CodingKeys: String, CodingKey {
@@ -92,20 +92,28 @@ enum FamousMojiCatalog {
     /// Returns nil rather than guessing; the user can assign the track by hand.
     static func match(fileName: String, in release: MojiRelease) -> MojiTrack? {
         let base = (fileName as NSString).deletingPathExtension
-        func track(named name: String) -> MojiTrack? {
+        func tracks(named name: String) -> [MojiTrack] {
             let key = normalize(name)
-            return key.isEmpty ? nil : release.tracks.first { normalize($0.title) == key }
+            return key.isEmpty ? [] : release.tracks.filter { normalize($0.title) == key }
         }
 
         // The full name goes first: titles such as "4 5 Example" start with digits.
-        if let exact = track(named: base) { return exact }
+        let exact = tracks(named: base)
+        if !exact.isEmpty { return exact.count == 1 ? exact[0] : nil }
 
         var name = base
+        var number: Int?
         let artistPrefix = #"^\s*famous\s*moji\s*[-–—_]\s*"#
         let numberPrefix = #"^\s*\d{1,2}\s*[-–—_.)\s]\s*"#
         for prefix in [artistPrefix, numberPrefix, artistPrefix] {
-            name = name.replacingOccurrences(of: prefix, with: "", options: [.regularExpression, .caseInsensitive])
-            if let found = track(named: name) { return found }
+            guard let range = name.range(of: prefix, options: [.regularExpression, .caseInsensitive]) else { continue }
+            if prefix == numberPrefix { number = Int(name[range].filter(\.isNumber)) }
+            name.removeSubrange(range)
+            let found = tracks(named: name)
+            if found.isEmpty { continue }
+            // The title decides. The file's number only separates tracks that share a title.
+            let candidates = found.count == 1 ? found : found.filter { $0.number == number }
+            return candidates.count == 1 ? candidates[0] : nil
         }
         return nil
     }
